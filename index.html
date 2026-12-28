@@ -769,6 +769,10 @@
           </div>
         </div>
         <div class="form-row">
+<div class="form-group"><label>জন্ম তারিখ</label><input type="date" id="admitDob"></div>
+<div class="form-group"><label>জন্মনিবন্ধন নম্বর (শুধু ইংরেজি সংখ্যা)</label><input type="text" id="admitBirthReg" inputmode="numeric" maxlength="17" oninput="enforceEnglishDigits(this)"></div>
+</div>
+<div class="form-row">
           <div class="form-group"><label>পিতার নাম (শুধু বাংলা)</label><input type="text" id="admitFather" oninput="enforceBanglaOnly(this, 'পিতার নাম শুধু বাংলায় লিখুন।', 'admitStatus')"></div>
           <div class="form-group"><label>মাতার নাম (শুধু বাংলা)</label><input type="text" id="admitMother" oninput="enforceBanglaOnly(this, 'মাতার নাম শুধু বাংলায় লিখুন।', 'admitStatus')"></div>
         </div>
@@ -2028,7 +2032,7 @@
 
   async function submitAdmission(event) {
     event.preventDefault(); syncAutoStudentId();
-    const payload = { action: 'admit', id: normalizeId(admitId.value), name: admitName.value.trim(), gender: admitGender.value, father: admitFather.value.trim(), mother: admitMother.value.trim(), cls: admitClass.value, roll: normalizeId(admitRoll.value), section: admitSection.value, mobile: normalizeId(admitMobile.value), address: admitAddress.value.trim(), admitDate: admitDate.value, photoBase64: admitPhotoBase64 };
+    const payload = { action: 'admit', id: normalizeId(admitId.value), name: admitName.value.trim(), gender: admitGender.value, dob: admitDob.value, birthReg: admitBirthReg.value.trim(), father: admitFather.value.trim(), mother: admitMother.value.trim(), cls: admitClass.value, roll: normalizeId(admitRoll.value), section: admitSection.value, mobile: normalizeId(admitMobile.value), address: admitAddress.value.trim(), admitDate: admitDate.value, photoBase64: admitPhotoBase64 };
     const res = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
     const data = await res.json();
     if (!data.success) { playTechBeep('error'); setStatus(data.message, false, 'admitStatus'); return; }
