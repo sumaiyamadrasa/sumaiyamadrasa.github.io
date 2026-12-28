@@ -3593,7 +3593,7 @@
   pane.innerHTML = '<div class="card"><h4 id="edHead"></h4><div id="edFilter"><select id="edClass"></select><input type="search" id="edFind" placeholder="আইডি নম্বর বা নাম লিখে সার্চ করুন"></div><select id="edWho"></select><div id="edFields"></div><input type="password" id="edPin" placeholder="Admin PIN"><button type="button" id="edSave" class="success-btn">পরিবর্তন সেভ করুন</button></div>';
   document.querySelector('.tab-pane').parentNode.appendChild(pane);
   const F = {
-    student: [['name','নাম'],['cls','শ্রেণি'],['section','শাখা'],['roll','রোল'],['father','পিতার নাম'],['mother','মাতার নাম'],['mobile','মোবাইল'],['address','ঠিকানা'],['gender','লিঙ্গ']],
+    student: [['name','নাম'],['cls','শ্রেণি'],['section','শাখা'],['roll','রোল'],['father','পিতার নাম'],['mother','মাতার নাম'],['mobile','মোবাইল'],['address','ঠিকানা'],['gender','লিঙ্গ'],['dob','জন্ম তারিখ'],['birthReg','জন্মনিবন্ধন নম্বর']],
     teacher: [['name','নাম'],['subject','বিষয়'],['father','পিতার নাম'],['mother','মাতার নাম'],['mobile','মোবাইল'],['address','ঠিকানা']]
   };
   let type = 'student', people = [], cur = null, photo = '';
@@ -3639,7 +3639,7 @@
     const box = $('edFields'); box.innerHTML = '';
     if (!cur) return;
     const add = (label, el) => { const d = document.createElement('div'); d.className = 'form-group'; const l = document.createElement('label'); l.textContent = label; d.append(l, el); box.appendChild(d); };
-    F[type].forEach(([k, label]) => { const i = document.createElement('input'); i.id = 'ed_' + k; i.value = cur[k] || ''; add(label, i); });
+    F[type].forEach(([k, label]) => { const i = document.createElement('input'); i.id = 'ed_' + k; if (k === 'dob' && /^(\d{4}-\d{2}-\d{2})?$/.test(cur[k] || '')) i.type = 'date'; if (k === 'birthReg') { i.inputMode = 'numeric'; i.maxLength = 17; i.oninput = () => enforceEnglishDigits(i); } i.value = cur[k] || ''; add(label, i); });
     const img = document.createElement('img'); img.style.cssText = 'width:80px;height:90px;object-fit:cover;display:' + (cur.photoUrl ? 'block' : 'none'); if (cur.photoUrl) img.src = cur.photoUrl;
     const file = document.createElement('input'); file.type = 'file'; file.accept = 'image/*';
     file.onchange = async () => { if (!file.files[0]) return; photo = await compressFileToLowRes(file.files[0], 'edStatus'); img.src = photo; img.style.display = 'block'; };
