@@ -822,7 +822,8 @@
         <button type="button" id="subTabTeacherRegBtn" class="sub-tab-btn" onclick="switchListSubTab('teacherReg')">শিক্ষক নিবন্ধন</button>
       </div>
       <div id="listSectionStudents">
-        <div class="manual" style="margin-bottom:10px;"><input type="text" id="searchStudent" placeholder="নাম, ID বা শ্রেণি দিয়ে খুঁজুন..." oninput="renderStudentList()"><button class="sm-btn" onclick="loadStudents()">রিফ্রেশ</button></div>
+        <select id="listClass" onchange="renderStudentList()" style="width:100%;margin-bottom:8px;"></select>
+<div class="manual" style="margin-bottom:10px;"><input type="text" id="searchStudent" placeholder="নাম, ID বা শ্রেণি দিয়ে খুঁজুন..." oninput="renderStudentList()"><button class="sm-btn" onclick="loadStudents()">রিফ্রেশ</button></div>
         <div id="studentList"></div>
       </div>
       <div id="listSectionTc" style="display:none;">
@@ -1662,14 +1663,15 @@
     const presentRows = Array.isArray(currentStats.teacherAttendance) ? currentStats.teacherAttendance : [];
     const presentIds = new Set(presentRows.map(t => normalizeIdKey(t && t.id)).filter(Boolean));
     const presentNames = new Set(presentRows.map(t => String((t && t.name) || '').trim().toLowerCase()).filter(Boolean));
-    const absentTeachers = activeTeachers.filter(t => {
+    const offToday = !!(window.isOffDay && isOffDay(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date())));
+    const absentTeachers = offToday ? [] : activeTeachers.filter(t => {
       const idMatch = normalizeIdKey(t && t.id) && presentIds.has(normalizeIdKey(t && t.id));
       const nameMatch = String((t && t.name) || '').trim().toLowerCase() && presentNames.has(String((t && t.name) || '').trim().toLowerCase());
       return !idMatch && !nameMatch;
     });
     const totalCount = typeof currentStats.teacherTotal === 'number' ? currentStats.teacherTotal : activeTeachers.length;
     const presentCount = typeof currentStats.teacherPresent === 'number' ? currentStats.teacherPresent : presentRows.length;
-    const absentCount = Math.max(0, totalCount - presentCount);
+    const absentCount = offToday ? 0 : Math.max(0, totalCount - presentCount);
 
     document.getElementById('dashTeacherTotalCard').textContent = totalCount;
     document.getElementById('dashTeacherPresentCard').textContent = presentCount;
@@ -1682,6 +1684,7 @@
     const absentBox = document.getElementById('teacherAbsentList');
     if (!absentBox) return;
     if (!activeTeachers.length) { absentBox.innerHTML = '<p style="font-size:13px; color:#64748b; margin:0;">শিক্ষকদের তালিকা লোড হচ্ছে...</p>'; return; }
+    if (offToday) { absentBox.innerHTML = '<p style="font-size:13px;">আজ স্কুল ছুটি।</p>'; return; }
     if (!absentTeachers.length) { absentBox.innerHTML = '<p style="font-size:13px; color:#16a34a; font-weight:bold; margin:0;">আজ সকল শিক্ষক-শিক্ষিকা উপস্থিত আছেন।</p>'; return; }
     absentBox.innerHTML = absentTeachers.map(t => {
       const phone = resolveTeacherMobile(t);
@@ -1739,7 +1742,7 @@
       const phone = resolveStudentMobile(s);
       const callBtn = phone ? `<a class="call-btn" href="tel:${phone}">📞 কল</a>` : `<span class="call-btn disabled">নম্বর নেই</span>`;
       return `<div class="student-item"><img class="student-avatar" src="${s.photoUrl || FALLBACK_AVATAR}" onerror="this.src='${FALLBACK_AVATAR}'"><div class="student-info"><strong>${s.name || 'নাম নেই'}</strong><small>ID: ${s.id || '-'} | শ্রেণি: ${s.cls || '-'} | রোল: ${s.roll || '-'}</small><br><small style="color:#0f355c; font-weight:600;">${phone ? 'অভিভাবক: ' + phone : 'অভিভাবক নম্বর নেই'}</small></div>${callBtn}</div>`;
-    }).join('') : '<p style="color:#16a34a; font-weight:bold; margin:6px 0;">আজ কোনো শিক্ষার্থী অনুপস্থিত নেই।</p>';
+    }).join('') : '<p style="color:#16a34a; font-weight:bold; margin:6px 0;">' + (window.isOffDay && isOffDay(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date())) ? 'আজ স্কুল ছুটি।' : 'আজ কোনো শিক্ষার্থী অনুপস্থিত নেই।') + '</p>';
     modal.classList.add('open');
   }
   function closeAbsentModal() { const modal = document.getElementById('absentModal'); if (modal) modal.classList.remove('open'); }
@@ -1820,7 +1823,7 @@
 
   function buildFallbackReportFromLoadedData(month, type, cls) {
     const isTeacher = type === 'teachers';
-    const workingDays = month === new Date().toISOString().slice(0, 7) ? 1 : 0;
+    const workingDays = month === new Date().toISOString().slice(0, 7) && !(window.isOffDay && isOffDay(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date()))) ? 1 : 0;
     if (isTeacher) {
       const activeTeachers = allTeachers.filter(t => (t.status || 'Active').toLowerCase() !== 'released');
       const presentSet = new Set((currentStats.teacherAttendance || []).map(t => normalizeIdKey(t && t.id)).filter(Boolean));
@@ -2082,8 +2085,37 @@
   }
   function renderStudentList() {
     const q = (searchStudent.value || '').trim().toLowerCase();
-    const list = allStudents.filter(s => (s.status || 'Active').toLowerCase() !== 'released' && (!q || `${s.id} ${s.name} ${s.cls}`.toLowerCase().includes(q)));
-    studentList.innerHTML = list.map(s => `<div class="student-item"><img class="student-avatar" src="${s.photoUrl || FALLBACK_AVATAR}" onerror="this.src='${FALLBACK_AVATAR}'"><div class="student-info"><strong>${s.name}</strong><small>ID: ${s.id} | ${s.cls}</small></div><button class="danger-btn sm-btn" onclick="openReleaseModal('student','${s.id}','${s.name}')">TC দিন</button></div>`).join('');
+    const sel = document.getElementById('listClass');
+    if (!sel.options.length) {
+      const src = [...document.querySelectorAll('select')].find(x => x !== sel && [...x.options].some(o => o.value === 'Class 3'));
+      sel.innerHTML = '<option value="">শ্রেণি নির্বাচন করুন</option>' + [...src.options].filter(o => o.value).map(o => `<option value="${o.value}">${o.text}</option>`).join('');
+    }
+    const cls = sel.value;
+    if (!cls && !q) { studentList.innerHTML = '<p>শ্রেণি নির্বাচন করলে ছাত্র-ছাত্রীর তালিকা দেখাবে।</p>'; return; }
+    const list = allStudents.filter(s => (s.status || 'Active').toLowerCase() !== 'released' && (!cls || normalizeClassKey(s.cls) === normalizeClassKey(cls)) && (!q || `${s.id} ${s.name} ${s.cls}`.toLowerCase().includes(q))).sort((a, b) => (Number(a.roll) || 9999) - (Number(b.roll) || 9999));
+    studentList.innerHTML = list.map(s => `<div class="student-item"><img class="student-avatar" src="${s.photoUrl || FALLBACK_AVATAR}" onerror="this.src='${FALLBACK_AVATAR}'"><div class="student-info" style="cursor:pointer" onclick="showPerson('student','${s.id}')"><strong>${s.name}</strong><small>ID: ${s.id} | ${s.cls}</small></div><button class="danger-btn sm-btn" onclick="openReleaseModal('student','${s.id}','${s.name}')">TC দিন</button></div>`).join('') || '<p>কোনো ছাত্র-ছাত্রী পাওয়া যায়নি।</p>';
+  }
+  function showPerson(type, id) {
+    const p = (type === 'student' ? allStudents : allTeachers).find(x => String(x.id) === String(id));
+    if (!p) return;
+    const common = [['পিতা', 'father'], ['মাতা', 'mother'], ['মোবাইল', 'mobile'], ['ঠিকানা', 'address']];
+    const fields = [['ID', 'id'], ['নাম', 'name']].concat(type === 'student'
+      ? [['শ্রেণি', 'cls'], ['শাখা', 'section'], ['রোল', 'roll'], ['লিঙ্গ', 'gender'], ['জন্ম তারিখ', 'dob'], ['জন্ম নিবন্ধন', 'birthReg'], ...common, ['ভর্তির তারিখ', 'admitDate']]
+      : [['পদবি', 'role'], ['বিষয়', 'subject'], ...common, ['যোগদানের তারিখ', 'joinDate'], ['মূল বেতন', 'baseSalary']]).concat([['অবস্থা', 'status']]);
+    const box = document.createElement('div');
+    box.className = 'no-print';
+    box.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;overflow:auto;padding:16px';
+    box.innerHTML = '<div class="card" style="max-width:480px;margin:auto"><img class="student-avatar" alt=""><div></div><button type="button" class="success-btn">বন্ধ করুন</button></div>';
+    const img = box.querySelector('img');
+    img.onerror = () => { img.onerror = null; img.src = FALLBACK_AVATAR; };
+    img.src = p.photoUrl || FALLBACK_AVATAR;
+    fields.forEach(([label, key]) => {
+      const row = document.createElement('p');
+      row.textContent = label + ': ' + (p[key] || '-');
+      box.firstChild.children[1].appendChild(row);
+    });
+    box.onclick = e => { if (e.target === box || e.target.tagName === 'BUTTON') box.remove(); };
+    document.body.appendChild(box);
   }
   function renderTcList() {
     const q = (searchTcStudent.value || '').trim().toLowerCase();
@@ -2093,7 +2125,7 @@
   function renderTeacherList() {
     const q = (searchTeacher.value || '').trim().toLowerCase();
     const list = allTeachers.filter(t => (t.status || 'Active').toLowerCase() !== 'released' && (!q || `${t.id} ${t.name} ${t.subject}`.toLowerCase().includes(q)));
-    teacherList.innerHTML = list.map(t => `<div class="student-item"><img class="student-avatar" src="${t.photoUrl || FALLBACK_AVATAR}" onerror="this.src='${FALLBACK_AVATAR}'"><div class="student-info"><strong>${t.name}</strong><small>ID: ${t.id} | ${t.role || ''} | ${t.baseSalary || 0}৳</small></div><button class="danger-btn sm-btn" onclick="openReleaseModal('teacher','${t.id}','${t.name}')">রিলিজ</button></div>`).join('');
+    teacherList.innerHTML = list.map(t => `<div class="student-item"><img class="student-avatar" src="${t.photoUrl || FALLBACK_AVATAR}" onerror="this.src='${FALLBACK_AVATAR}'"><div class="student-info" style="cursor:pointer" onclick="showPerson('teacher','${t.id}')"><strong>${t.name}</strong><small>ID: ${t.id} | ${t.role || ''} | ${t.baseSalary || 0}৳</small></div><button class="danger-btn sm-btn" onclick="openReleaseModal('teacher','${t.id}','${t.name}')">রিলিজ</button></div>`).join('');
   }
   function openReleaseModal(type, id, name) { releaseTargetType = type; releaseTargetId = id; releaseTargetText.textContent = `${name} (${id}) রিলিজ?`; releaseDate.value = new Date().toISOString().slice(0, 10); releaseModal.classList.add('open'); }
   function closeReleaseModal() { releaseModal.classList.remove('open'); }
@@ -3514,6 +3546,7 @@
     ['2027-12-16', '', 'বিজয় দিবস'], ['2027-12-25', '', 'বড়দিন']
   ];
   let saved = [];
+  window.isOffDay = d => new Date(d + 'T00:00:00Z').getUTCDay() === 5 || all().some(h => d >= h.from && d <= h.to);
   try { saved = JSON.parse(localStorage.getItem('mlisHolidays') || '[]'); } catch (e) {}
   const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date());
   const shift = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
