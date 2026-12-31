@@ -2580,6 +2580,8 @@
       const g = calcGrade(p);
       return { name: r.name.trim(), marks: m, max: mx, grade: g.grade, gpa: g.gpa };
     });
+    const over = validSubs.find(s => s.marks > s.max);
+    if (over) { const msg = `${over.name}: প্রাপ্ত নম্বর ${over.marks}, কিন্তু পূর্ণমান ${over.max}। ঠিক করে আবার সেভ করুন।`; alert(msg); return setStatus(msg, false, 'resStatusMsg'); }
     if (!validSubs.length) return setStatus('অন্তত একটি বিষয়ের নম্বর দিন।', false, 'resStatusMsg');
     const totalMarks = validSubs.reduce((a, b) => a + b.marks, 0);
     const maxMarks = validSubs.reduce((a, b) => a + b.max, 0);
@@ -3847,17 +3849,39 @@
 #pub input,#pub select,#pub textarea,#loginBox input,#tab-website input,#tab-website textarea{width:100%;box-sizing:border-box;padding:11px;margin:5px 0;border:1px solid #b8c4d8;border-radius:6px;font:inherit;background:#fff;color:#17243a}
 #pub .arow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));column-gap:12px}#pub #applyForm label{display:block;font-weight:600}#pub #applyForm input,#pub #applyForm select{font-weight:400}
 #pub #applyVideo{display:block;width:100%;max-height:220px;background:#000;border-radius:8px}#pub #applyPreview{display:block;width:120px;height:135px;object-fit:cover;border-radius:8px;margin:6px 0}#pub #applyVideo[hidden],#pub #applyPreview[hidden]{display:none}#pub .asubmit{display:block;width:100%;margin-top:10px}
+#pubToday{background:#fff8e8;color:#12325b;text-align:center;font-weight:600;padding:8px 5%;border-bottom:1px solid #e2b04a}
+#pub .wrapc>.main{min-width:0}#pubCals{display:grid;gap:12px;padding:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));align-content:start}
+@media(min-width:1000px){#pub .wrapc{display:grid;grid-template-columns:minmax(0,1fr) 300px;align-items:start}#pubCals{grid-template-columns:1fr;position:sticky;top:80px;max-height:calc(100vh - 90px);overflow:auto}}
+.pcal{background:#fff;border:1px solid #dbe2ee;border-top:4px solid #e2b04a;border-radius:8px;padding:8px;color:#17243a}.pcal .h{display:flex;justify-content:space-between;align-items:center;font-weight:600}.pcal .h button{flex:none;padding:4px 0;border:0;background:#12325b;color:#fff;border-radius:4px;width:28px;cursor:pointer}
+.pcal .g{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:13px}.pcal .g .f{color:#c0262d}.pcal .g .t{background:#12325b;color:#fff;border-radius:50%}
 .wbtn{background:#12325b;color:#fff;border:0;border-radius:6px;padding:10px 18px;font:inherit;cursor:pointer;margin:4px 4px 4px 0}
 #loginBox{border:0;border-radius:10px;padding:22px;width:min(340px,86vw)}
 body.role-teacher .bottom-nav .nav-btn:not([data-tab^="scanner"]),body.role-teacher #homeTopbar{display:none!important}
 </style>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600&family=Noto+Serif+Bengali:wght@700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@500;600;700&family=Hind+Siliguri:wght@400;600&family=Noto+Serif+Bengali:wght@700&display=swap">
+<style>
+/* ওয়েবসাইটের তারিখ ও ক্যালেন্ডারের ফন্ট */
+#pubToday,#pubCals{font-family:'Anek Bangla','Hind Siliguri','Noto Sans Bengali',sans-serif}
+#pubToday{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 10px;font-size:17px;line-height:1.5;padding:10px 5%}
+#pubToday b{font-weight:700}
+#pubToday span{background:#fff;border:1px solid #ead9ae;border-radius:20px;padding:2px 14px;font-weight:600;white-space:nowrap}
+#pubCals .pcal{padding:12px}
+#pubCals .pcal small{display:block;text-align:center;font-size:14px;font-weight:600;color:#7a5a12;margin-bottom:6px}
+#pubCals .pcal .h{font-size:19px;font-weight:700;color:#12325b;margin-bottom:8px}
+#pubCals .pcal .h button{font-family:inherit;font-size:20px;line-height:1;width:32px;height:30px}
+#pubCals .pcal .g{font-size:16px;font-weight:500;row-gap:3px;align-items:center}
+#pubCals .pcal .g b{font-size:13.5px;font-weight:700;padding-bottom:4px;border-bottom:1px solid #dbe2ee;margin-bottom:2px}
+#pubCals .pcal .g span{width:30px;height:30px;line-height:30px;justify-self:center}
+#pubCals .pcal .g .t{font-weight:700}
+</style>
 <div id="pub">
  <div class="top"><span data-s="phone"></span><span data-s="email"></span><span data-s="hours"></span></div>
  <div class="bar"><strong class="brand" data-s="name"></strong>
   <nav><a href="#about">পরিচিতি</a><a href="#academic">শিক্ষা কার্যক্রম</a><a href="#notice">নোটিশ</a><a href="#pubResult">রেজাল্ট</a><a href="#gallery">গ্যালারি</a><a href="#apply">ভর্তি</a><a href="#contact">যোগাযোগ</a></nav>
   <button class="wbtn" id="openLogin">অ্যাপে লগইন</button></div>
+ <div id="pubToday"></div>
  <div class="hero"><div id="slides"></div><div class="cap"><h1 data-s="headline"></h1><p data-s="intro"></p><button class="wbtn" data-go="apply">ভর্তি আবেদন করুন</button></div><div class="dots" id="dots"></div></div>
+ <div class="wrapc"><div class="main">
  <section id="notice"><h2>নোটিশ বোর্ড</h2><ul id="pubNotices"></ul></section>
  <section id="pubResult"><h2>পরীক্ষার রেজাল্ট</h2>
   <form id="rpForm">
@@ -3902,16 +3926,69 @@ body.role-teacher .bottom-nav .nav-btn:not([data-tab^="scanner"]),body.role-teac
    <img id="applyPreview" alt="ছবির প্রিভিউ" hidden>
    <input name="website" tabindex="-1" autocomplete="off" style="display:none"><button type="submit" class="wbtn asubmit">আবেদন জমা দিন</button></form><p id="applyMsg" role="status"></p></section>
  <section id="contact"><h2>যোগাযোগ</h2><p data-s="contact"></p><p><a data-link="map" target="_blank" rel="noopener">গুগল ম্যাপে দেখুন</a></p><p><a data-link="facebook" target="_blank" rel="noopener">ফেসবুক পেজ</a></p></section>
+ </div><aside id="pubCals" aria-label="ক্যালেন্ডার"></aside></div>
  <footer>© <span data-s="name"></span><div>কারিগরি সহায়তায়: নিরঝুম কম্পিউটার এন্ড ফটোকপি<br>মোবাইল: <a href="tel:01741372180" style="color:inherit">01741372180</a></div></footer>
 </div>
 <dialog id="loginBox"><form id="loginForm"><h3>অ্যাপে লগইন</h3><input name="id" placeholder="admin অথবা শিক্ষক আইডি" required><input name="password" type="password" placeholder="পাসওয়ার্ড" required><button class="wbtn">লগইন</button><button type="button" class="wbtn" onclick="loginBox.close()">বন্ধ</button><p id="loginMsg" role="status"></p></form></dialog>
+<script>
+// ===== বাংলা, ইংরেজি ও আরবি (হিজরি) তারিখ ও ক্যালেন্ডার =====
+(() => {
+  const DAY = 864e5, bn = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
+  const EN = 'জানুয়ারি ফেব্রুয়ারি মার্চ এপ্রিল মে জুন জুলাই আগস্ট সেপ্টেম্বর অক্টোবর নভেম্বর ডিসেম্বর'.split(' ');
+  const BN = 'বৈশাখ জ্যৈষ্ঠ আষাঢ় শ্রাবণ ভাদ্র আশ্বিন কার্তিক অগ্রহায়ণ পৌষ মাঘ ফাল্গুন চৈত্র'.split(' ');
+  const HJ = ['মহররম', 'সফর', 'রবিউল আউয়াল', 'রবিউস সানি', 'জমাদিউল আউয়াল', 'জমাদিউস সানি', 'রজব', 'শাবান', 'রমজান', 'শাওয়াল', 'জিলকদ', 'জিলহজ'];
+  const hf = new Intl.DateTimeFormat('en-US-u-ca-islamic-umalqura', { timeZone: 'UTC', day: 'numeric', month: 'numeric', year: 'numeric' });
+  let adj = -1;
+  const english = t => { const d = new Date(t); return { d: d.getUTCDate(), m: EN[d.getUTCMonth()], y: d.getUTCFullYear() }; };
+  // বাংলাদেশের বাংলা বর্ষপঞ্জি: ১ বৈশাখ = ১৪ এপ্রিল
+  const bangla = t => {
+    let y = new Date(t).getUTCFullYear();
+    if (t < Date.UTC(y, 3, 14)) y--;
+    let n = Math.round((t - Date.UTC(y, 3, 14)) / DAY), m = 0;
+    const leap = new Date(Date.UTC(y + 1, 1, 29)).getUTCMonth() === 1;
+    const len = [31, 31, 31, 31, 31, 31, 30, 30, 30, 30, leap ? 30 : 29, 30];
+    while (n >= len[m]) n -= len[m++];
+    return { d: n + 1, m: BN[m], y: y - 593 };
+  };
+  const hijri = t => {
+    const p = {}; hf.formatToParts(t + adj * DAY).forEach(x => p[x.type] = parseInt(x.value, 10));
+    return { d: p.day, m: HJ[p.month - 1], y: p.year };
+  };
+  const today = () => Math.floor((Date.now() + 6 * 36e5) / DAY) * DAY;
+  const cals = [['ইংরেজি', english], ['বাংলা', bangla], ['আরবি (হিজরি)', hijri]].map(([name, get]) => ({ name, get, at: null }));
+  function month(cal) {
+    const now = today(), ref = cal.at ?? now, cur = cal.get(ref);
+    const same = t => { const x = cal.get(t); return x.m === cur.m && x.y === cur.y; };
+    let first = ref, last = ref;
+    while (same(first - DAY)) first -= DAY;
+    while (same(last + DAY)) last += DAY;
+    const box = document.createElement('div'); box.className = 'pcal';
+    let cells = ['র', 'সো', 'ম', 'বু', 'বৃ', 'শু', 'শ'].map((d, i) => `<b class="${i === 5 ? 'f' : ''}">${d}</b>`).join('') + '<i></i>'.repeat(new Date(first).getUTCDay());
+    for (let t = first; t <= last; t += DAY) cells += `<span class="${t === now ? 't' : new Date(t).getUTCDay() === 5 ? 'f' : ''}">${bn(cal.get(t).d)}</span>`;
+    box.innerHTML = `<small>${cal.name} ক্যালেন্ডার</small><div class="h"><button type="button" aria-label="আগের মাস">‹</button><span>${cur.m} ${bn(cur.y)}</span><button type="button" aria-label="পরের মাস">›</button></div><div class="g">${cells}</div>`;
+    const [prev, next] = box.querySelectorAll('button');
+    prev.onclick = () => { cal.at = first - DAY; draw(); };
+    next.onclick = () => { cal.at = last + DAY; draw(); };
+    return box;
+  }
+  function draw() {
+    const t = today(), line = [english, bangla, hijri].map(f => { const x = f(t); return `${bn(x.d)} ${x.m} ${bn(x.y)}`; });
+    document.getElementById('pubToday').innerHTML = '<b>আজ:</b>' + line.map(s => `<span>${s}</span>`).join('');
+    document.getElementById('pubCals').replaceChildren(...cals.map(month));
+  }
+  window.pubCalendar = v => { const n = Number(v); adj = Number.isFinite(n) && Math.abs(n) <= 2 && String(v).trim() !== '' ? Math.round(n) : -1; draw(); };
+  let shown = today();
+  setInterval(() => { if (today() !== shown) { shown = today(); cals.forEach(c => c.at = null); draw(); } }, 60000);
+  draw();
+})();
+</script>
 <script>
 (function () {
   const $ = id => document.getElementById(id);
   const api = async body => (await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })).json();
   const el = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text || ''; if (cls) e.className = cls; return e; };
-  const def = { name: 'Hazrat Sumaiya (R.) Woman Madrasa', headline: 'সুমাইয়া মাদ্রাসায় স্বাগতম', intro: 'ভর্তি আবেদন এখন অনলাইনে।', about: '', notices: '', contact: '', message: '', mission: '', academics: '', facilities: '', staff: '', admission: '', calendar: '', achievements: '', phone: '', email: '', hours: '', map: '', facebook: '', color: '#12325b', closed: false };
-  const labels = { name: 'স্কুলের নাম', headline: 'প্রধান শিরোনাম', intro: 'ছোট পরিচিতি', about: 'আমাদের সম্পর্কে', notices: 'নোটিশ (প্রতি লাইনে একটি)', contact: 'ঠিকানা', message: 'প্রতিষ্ঠান প্রধানের বাণী (শেষে নাম লিখুন)', mission: 'লক্ষ্য ও উদ্দেশ্য', academics: 'শিক্ষা কার্যক্রম (প্রতি লাইনে একটি)', facilities: 'সুবিধাসমূহ (প্রতি লাইনে একটি)', staff: 'শিক্ষকমণ্ডলী (প্রতি লাইনে নাম ও পদবি)', admission: 'ভর্তির নিয়ম ও ফি', calendar: 'ক্যালেন্ডার ও ছুটি (প্রতি লাইনে একটি)', achievements: 'সাফল্য (প্রতি লাইনে একটি)', phone: 'ফোন', email: 'ইমেইল', hours: 'অফিস সময়', map: 'গুগল ম্যাপ লিংক', facebook: 'ফেসবুক লিংক' };
+  const def = { name: 'Hazrat Sumaiya (R.) Woman Madrasa', headline: 'সুমাইয়া মাদ্রাসায় স্বাগতম', intro: 'ভর্তি আবেদন এখন অনলাইনে।', about: '', notices: '', contact: '', message: '', mission: '', academics: '', facilities: '', staff: '', admission: '', calendar: '', achievements: '', phone: '', email: '', hours: '', map: '', facebook: '', hijri: '-1', color: '#12325b', closed: false };
+  const labels = { name: 'স্কুলের নাম', headline: 'প্রধান শিরোনাম', intro: 'ছোট পরিচিতি', about: 'আমাদের সম্পর্কে', notices: 'নোটিশ (প্রতি লাইনে একটি)', contact: 'ঠিকানা', message: 'প্রতিষ্ঠান প্রধানের বাণী (শেষে নাম লিখুন)', mission: 'লক্ষ্য ও উদ্দেশ্য', academics: 'শিক্ষা কার্যক্রম (প্রতি লাইনে একটি)', facilities: 'সুবিধাসমূহ (প্রতি লাইনে একটি)', staff: 'শিক্ষকমণ্ডলী (প্রতি লাইনে নাম ও পদবি)', admission: 'ভর্তির নিয়ম ও ফি', calendar: 'ক্যালেন্ডার ও ছুটি (প্রতি লাইনে একটি)', achievements: 'সাফল্য (প্রতি লাইনে একটি)', phone: 'ফোন', email: 'ইমেইল', hours: 'অফিস সময়', map: 'গুগল ম্যাপ লিংক', facebook: 'ফেসবুক লিংক', hijri: 'আরবি তারিখ সমন্বয় (-2 থেকে 2; চাঁদ দেখা অনুযায়ী)' };
   let site = def, role = localStorage.getItem('mlisRole'), device = localStorage.getItem('mlisDevice');
   if (!device) { device = 'D' + Date.now() + Math.random().toString(36).slice(2); localStorage.setItem('mlisDevice', device); }
   const logout = () => { localStorage.removeItem('mlisToken'); localStorage.removeItem('mlisRole'); location.reload(); };
@@ -3919,6 +3996,7 @@ body.role-teacher .bottom-nav .nav-btn:not([data-tab^="scanner"]),body.role-teac
   function paint() {
     document.querySelectorAll('[data-s]').forEach(e => e.textContent = site[e.dataset.s] || '');
     $('pub').style.setProperty('--c', site.color);
+    window.pubCalendar(site.hijri);
     const lines = k => String(site[k] || '').split('\n').filter(Boolean);
     document.querySelectorAll('[data-list]').forEach(u => u.replaceChildren(...lines(u.dataset.list).map(t => el('li', t))));
     document.querySelectorAll('[data-need]').forEach(x => x.hidden = !String(site[x.dataset.need] || '').trim());
@@ -4076,7 +4154,7 @@ body.role-teacher .bottom-nav .nav-btn:not([data-tab^="scanner"]),body.role-teac
         if (r.success) { rpPublished = r.published; showExams(rpPublished); drawPublish(); }
         b.disabled = false;
       };
-      d.append(el('strong', x.exam + ' - ' + x.year), el('div', x.count + ' জনের রেজাল্ট সেভ আছে' + (on ? ' | ✅ প্রকাশিত' : '')), b);
+      d.append(el('strong', x.exam + ' - ' + x.year), el('div', x.count.toLocaleString('bn-BD') + ' জনের রেজাল্ট সেভ আছে' + (on ? ' | ✅ প্রকাশিত' : '')), b);
       return d;
     }));
     if (!exams.size) box.textContent = 'কোনো রেজাল্ট সেভ করা নেই।';
@@ -4119,7 +4197,7 @@ body.role-teacher .bottom-nav .nav-btn:not([data-tab^="scanner"]),body.role-teac
     pane.innerHTML = '<div class="card"><h4>ভর্তি আবেদন</h4><div id="appList"></div></div><div class="card"><h4>রেজাল্ট প্রকাশ</h4><div id="rpAdmin"></div></div><div class="card"><h4>ওয়েবসাইট সম্পাদনা</h4><form id="siteForm"></form><small>ওয়েবসাইটের ছবি হোম পেজের স্লাইডার থেকে যোগ বা মুছুন।</small></div><div class="card" id="secBox"></div>';
     $('tab-dashboard').after(pane);
     const f = $('siteForm');
-    for (const k in labels) { const i = el(!['name', 'headline', 'phone', 'email', 'hours', 'map', 'facebook'].includes(k) ? 'textarea' : 'input'); i.name = k; f.append(el('label', labels[k]), i); }
+    for (const k in labels) { const i = el(!['name', 'headline', 'phone', 'email', 'hours', 'map', 'facebook', 'hijri'].includes(k) ? 'textarea' : 'input'); i.name = k; f.append(el('label', labels[k]), i); }
     f.insertAdjacentHTML('beforeend', '<label>রং <input type="color" name="color" style="height:44px"></label><label><input type="checkbox" name="closed" style="width:auto"> ভর্তি আবেদন বন্ধ রাখুন</label><br><button class="wbtn">ওয়েবসাইটে প্রকাশ করুন</button>');
     f.onsubmit = async e => {
       e.preventDefault();
