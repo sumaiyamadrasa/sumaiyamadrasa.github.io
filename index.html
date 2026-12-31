@@ -3845,6 +3845,8 @@
 #pub footer{background:var(--c);color:#fff;text-align:center;padding:28px 5%;border-top:4px solid var(--g)}
 @media(prefers-reduced-motion:reduce){#pub{scroll-behavior:auto}#pub .slide{transition:none}}
 #pub input,#pub select,#pub textarea,#loginBox input,#tab-website input,#tab-website textarea{width:100%;box-sizing:border-box;padding:11px;margin:5px 0;border:1px solid #b8c4d8;border-radius:6px;font:inherit;background:#fff;color:#17243a}
+#pub .arow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));column-gap:12px}#pub #applyForm label{display:block;font-weight:600}#pub #applyForm input,#pub #applyForm select{font-weight:400}
+#pub #applyVideo{display:block;width:100%;max-height:220px;background:#000;border-radius:8px}#pub #applyPreview{display:block;width:120px;height:135px;object-fit:cover;border-radius:8px;margin:6px 0}#pub #applyVideo[hidden],#pub #applyPreview[hidden]{display:none}#pub .asubmit{display:block;width:100%;margin-top:10px}
 .wbtn{background:#12325b;color:#fff;border:0;border-radius:6px;padding:10px 18px;font:inherit;cursor:pointer;margin:4px 4px 4px 0}
 #loginBox{border:0;border-radius:10px;padding:22px;width:min(340px,86vw)}
 body.role-teacher .bottom-nav .nav-btn:not([data-tab^="scanner"]),body.role-teacher #homeTopbar{display:none!important}
@@ -3868,10 +3870,30 @@ body.role-teacher .bottom-nav .nav-btn:not([data-tab^="scanner"]),body.role-teac
  <section id="success" data-need="achievements"><h2>সাফল্য ও অর্জন</h2><ul data-list="achievements"></ul></section>
  <section id="gallery"><h2>ফটো গ্যালারি</h2><div class="pics" id="pubPics"></div></section>
  <section id="apply"><h2>ভর্তি আবেদন</h2>
-  <form id="applyForm"><input name="name" placeholder="শিক্ষার্থীর নাম" required><select name="cls" required></select>
-  <select name="gender"><option>ছাত্র</option><option>ছাত্রী</option></select><input name="father" placeholder="পিতার নাম"><input name="mother" placeholder="মাতার নাম">
-  <input name="mobile" inputmode="tel" placeholder="অভিভাবকের মোবাইল (01XXXXXXXXX)" required><textarea name="address" placeholder="ঠিকানা"></textarea>
-  <input name="website" tabindex="-1" autocomplete="off" style="display:none"><button class="wbtn">আবেদন জমা দিন</button></form><p id="applyMsg" role="status"></p></section>
+  <form id="applyForm">
+   <div class="arow">
+    <label>Student ID (অটো জেনারেট)<input value="ভর্তির সময় দেওয়া হবে" readonly></label>
+    <label>ভর্তির তারিখ<input type="date" name="admitDate"></label>
+   </div>
+   <label>শিক্ষার্থীর পূর্ণ নাম (শুধু বাংলা) *<input name="name" placeholder="বাংলায় নাম লিখুন" data-bn required></label>
+   <div class="arow">
+    <label>ছাত্র নাকি ছাত্রী *<select name="gender" required><option selected>ছাত্রী</option><option>ছাত্র</option></select></label>
+    <label>শ্রেণি *<select name="cls" required></select></label>
+    <label>জন্ম তারিখ<input type="date" name="dob"></label>
+    <label>জন্মনিবন্ধন নম্বর (শুধু ইংরেজি সংখ্যা)<input name="birthReg" inputmode="numeric" maxlength="17" data-num></label>
+    <label>পিতার নাম (শুধু বাংলা)<input name="father" data-bn></label>
+    <label>মাতার নাম (শুধু বাংলা)<input name="mother" data-bn></label>
+    <label>রোল নম্বর (শুধু ইংরেজি সংখ্যা)<input name="roll" inputmode="numeric" data-num placeholder="জানা না থাকলে খালি রাখুন"></label>
+    <label>শাখা / Section *<select name="section" required><option selected>প্রভাতি শাখা</option><option>দিবা শাখা</option></select></label>
+   </div>
+   <label>অভিভাবকের মোবাইল (শুধু ইংরেজি সংখ্যা) *<input name="mobile" type="tel" inputmode="numeric" maxlength="11" placeholder="01XXXXXXXXX" data-num required></label>
+   <label>ঠিকানা (শুধু বাংলা)<input name="address" data-bn></label>
+   <label>ছাত্র/ছাত্রীর ছবি<input type="file" id="applyPhoto" accept="image/*"></label>
+   <button type="button" class="wbtn" id="applyCamOpen">ক্যামেরায় ছবি তুলুন</button><button type="button" class="wbtn" id="applyCamClose">ক্যামেরা বন্ধ</button>
+   <video id="applyVideo" playsinline autoplay muted hidden></video>
+   <button type="button" class="wbtn" id="applyCapture" hidden>এই ছবিটি নিন</button>
+   <img id="applyPreview" alt="ছবির প্রিভিউ" hidden>
+   <input name="website" tabindex="-1" autocomplete="off" style="display:none"><button type="submit" class="wbtn asubmit">আবেদন জমা দিন</button></form><p id="applyMsg" role="status"></p></section>
  <section id="contact"><h2>যোগাযোগ</h2><p data-s="contact"></p><p><a data-link="map" target="_blank" rel="noopener">গুগল ম্যাপে দেখুন</a></p><p><a data-link="facebook" target="_blank" rel="noopener">ফেসবুক পেজ</a></p></section>
  <footer>© <span data-s="name"></span><div>কারিগরি সহায়তায়: নিরঝুম কম্পিউটার এন্ড ফটোকপি<br>মোবাইল: <a href="tel:01741372180" style="color:inherit">01741372180</a></div></footer>
 </div>
@@ -3927,12 +3949,52 @@ body.role-teacher .bottom-nav .nav-btn:not([data-tab^="scanner"]),body.role-teac
   $('openLogin').onclick = () => $('loginBox').showModal();
   const classes = () => $('applyForm').cls.innerHTML = $('admitClass').innerHTML;
   classes();
+  let applyPhoto = '', applyStream = null;
+  const today = () => new Date(Date.now() + 6 * 36e5).toISOString().slice(0, 10);
+  const camStop = () => {
+    if (applyStream) applyStream.getTracks().forEach(t => t.stop());
+    applyStream = null; $('applyVideo').srcObject = null; $('applyVideo').hidden = $('applyCapture').hidden = true;
+  };
+  const setPhoto = (source) => {
+    const c = document.createElement('canvas'); c.width = 160; c.height = 180;
+    c.getContext('2d').drawImage(source, 0, 0, 160, 180);
+    applyPhoto = c.toDataURL('image/jpeg', 0.5);
+    $('applyPreview').src = applyPhoto; $('applyPreview').hidden = false;
+  };
+  const clearApply = () => {
+    camStop(); applyPhoto = ''; $('applyPreview').hidden = true;
+    $('applyForm').elements.admitDate.value = today();
+  };
+  $('applyForm').elements.admitDate.value = today();
+  $('applyForm').addEventListener('input', e => {
+    const i = e.target;
+    if (i.hasAttribute('data-num')) i.value = i.value.replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/[^0-9]/g, '');
+    if (i.hasAttribute('data-bn') && /[A-Za-z0-9]/.test(i.value)) {
+      i.value = i.value.replace(/[A-Za-z0-9]/g, '');
+      $('applyMsg').textContent = 'এই ঘরে শুধু বাংলায় লিখুন।';
+    }
+  });
+  $('applyPhoto').onchange = async e => {
+    const file = e.target.files[0]; if (!file) return;
+    try { const bmp = await createImageBitmap(file); setPhoto(bmp); bmp.close(); }
+    catch (x) { $('applyMsg').textContent = 'ছবিটি নেওয়া যায়নি। অন্য ছবি দিন।'; }
+    e.target.value = '';
+  };
+  $('applyCamOpen').onclick = async () => {
+    camStop();
+    try {
+      applyStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+      $('applyVideo').srcObject = applyStream; $('applyVideo').hidden = $('applyCapture').hidden = false;
+    } catch (x) { $('applyMsg').textContent = 'ক্যামেরা চালু করা যায়নি।'; }
+  };
+  $('applyCamClose').onclick = camStop;
+  $('applyCapture').onclick = () => { if ($('applyVideo').videoWidth) { setPhoto($('applyVideo')); camStop(); } };
   $('applyForm').onsubmit = async e => {
     e.preventDefault();
-    const f = e.target, btn = f.querySelector('button'); btn.disabled = true;
+    const f = e.target, btn = f.querySelector('[type=submit]'); btn.disabled = true;
     try {
-      const r = await api(Object.assign(Object.fromEntries(new FormData(f)), { action: 'apply', device }));
-      $('applyMsg').textContent = r.message; if (r.success) f.reset();
+      const r = await api(Object.assign(Object.fromEntries(new FormData(f)), { action: 'apply', device, photoBase64: applyPhoto }));
+      $('applyMsg').textContent = r.message; if (r.success) { f.reset(); clearApply(); }
     } catch (x) { $('applyMsg').textContent = 'সংযোগ নেই। আবার চেষ্টা করুন।'; }
     btn.disabled = false;
   };
@@ -3959,13 +4021,18 @@ body.role-teacher .bottom-nav .nav-btn:not([data-tab^="scanner"]),body.role-teac
     if (!r.success) return box.textContent = r.message;
     box.replaceChildren(...(r.list.length ? r.list : []).map(a => {
       const d = el('div', '', 'card');
-      d.append(el('strong', a[2] + ' (' + a[3] + ')'), el('div', [a[1], a[8], 'পিতা: ' + a[4], 'মাতা: ' + a[5], a[6], a[7]].join(', ')));
+      d.append(el('strong', a[2] + ' (' + a[3] + ')'), el('div', [a[1], a[8], 'পিতা: ' + a[4], 'মাতা: ' + a[5], a[6], a[7], a[12] && 'জন্ম তারিখ: ' + a[12], a[13] && 'জন্মনিবন্ধন: ' + a[13], a[14] && 'রোল: ' + a[14], a[15]].filter(Boolean).join(', ')));
+      if (a[16]) { const img = el('img'); img.src = a[16]; img.alt = 'ছবি'; img.style.cssText = 'display:block;width:80px;border-radius:6px'; d.append(img); }
       const act = (label, fn) => { const b = el('button', label, 'wbtn'); b.onclick = fn; d.append(b); };
       const close = async status => { await api({ action: 'close_application', appId: a[0], status }); loadApps(); };
       act('ভর্তি ফর্মে নিন', () => {
         switchTab('admit');
         const set = { admitName: a[2], admitClass: a[3], admitFather: a[4], admitMother: a[5], admitMobile: a[6], admitAddress: a[7] };
         for (const k in set) $(k).value = set[k];
+        const more = { admitGender: a[8], admitDate: a[11], admitDob: a[12], admitBirthReg: a[13], admitRoll: a[14], admitSection: a[15] };
+        for (const k in more) $(k).value = more[k] || (k === 'admitGender' ? 'ছাত্রী' : k === 'admitSection' ? 'প্রভাতি শাখা' : k === 'admitDate' ? today() : '');
+        admitPhotoBase64 = a[16] || '';
+        $('photoPreview').src = admitPhotoBase64; $('photoPreview').style.display = admitPhotoBase64 ? 'block' : 'none';
       });
       act('ভর্তি হয়েছে', () => confirm('তালিকা থেকে সরাবেন?') && close('ভর্তি'));
       act('বাতিল', () => confirm('আবেদনটি বাতিল করবেন?') && close('বাতিল'));
