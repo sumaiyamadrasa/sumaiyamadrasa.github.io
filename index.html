@@ -3486,7 +3486,7 @@
     scanner: ['🏠', 'হোম', [['🏠 হোম', tab('scanner')], ['📷 QR স্ক্যানার', to('scanner', () => $('scannerDarkCard'))]]],
     students: ['👨‍🎓', 'শিক্ষার্থী', [['➕ নতুন ভর্তি', tab('admit')], ['🔍 অনুসন্ধান', tab('search')], ['📋 ছাত্র-ছাত্রী তালিকা', list('active')], ['✏️ তথ্য সংশোধন', () => window.showEdit('student')], ['📑 TC তালিকা', list('tc')], ['🪪 আইডি ও QR কার্ড', fee('idcard')], ['📄 ছাড়পত্র / TC', fee('tc')], ['💬 SMS / WhatsApp', fee('sms')], ['⬆️ শ্রেণি উন্নীতকরণ', () => { tab('promote')(); loadStudents(); renderPromote(); }]]],
     accounts: ['💰', 'হিসাব', [['💰 বেতন পরিশোধ', fee('pay')], ['⏳ বকেয়া বেতন', fee('due')], ['📒 ফি ইতিহাস', () => { tab('history')(); loadStudents(); }], ['📗 আয়-ব্যয়', to('dashboard', ledger)]]],
-    exam: ['📝', 'পরীক্ষা', [['🗓️ পরীক্ষার রুটিন', fee('routine')], ['🎫 প্রবেশপত্র', fee('admitcard')], ['📊 রেজাল্ট ও মার্কশিট', fee('result')], ['📋 ট্যাবুলেশন ও মেধা', () => { tab('tabulation')(); fetchResultsList(); }]]],
+    exam: ['📝', 'পরীক্ষা', [['🗓️ পরীক্ষার রুটিন', fee('routine')], ['📚 ক্লাস রুটিন', tab('classrt')], ['🎫 প্রবেশপত্র', fee('admitcard')], ['📊 রেজাল্ট ও মার্কশিট', fee('result')], ['📋 ট্যাবুলেশন ও মেধা', () => { tab('tabulation')(); fetchResultsList(); }]]],
     office: ['🏫', 'অফিস', [['📊 ড্যাশবোর্ড ও রিপোর্ট', tab('dashboard')], ['📒 দৈনিক হিসাব-নিকাশ', to('dashboard', ledger)], ['👩‍🏫 শিক্ষক তালিকা', list('teachers')], ['➕ শিক্ষক নিবন্ধন', list('teacherReg')], ['✏️ শিক্ষক সংশোধন', () => window.showEdit('teacher')], ['⚙️ Admin Panel', fee('admin')], ['📅 ছুটির নোটিশ', () => window.showHoliday()]]]
   };
   const bar = document.createElement('div'); bar.className = 'card no-print ml-grid';
@@ -3521,6 +3521,106 @@
   wrap('switchFeeSubTab', m => FEES[m] && find(...FEES[m]));
   wrap('switchListSubTab', m => LISTS[m] && find(...LISTS[m]));
   draw();
+})();
+</script>
+<script>
+// ===== ক্লাস রুটিন =====
+(() => {
+  const CLS = ['Play','Nursery','Class 1','Class 2','Class 3','আরবি জামাত','হেফজ খানা','Class 4-উর্দু','Class 5-ফার্সি','Class 6-মিজান','Class 7-নাহবেমীর','হেদায়েতেন্নাহু','সরহে বেকায়া'];
+  const DAYS = ['শনি','রবি','সোম','মঙ্গল','বুধ','বৃহস্পতি'], KEY = 'mlis_class_routine_v1';
+  const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  let data = { periods: ['১ম','২য়','৩য়','৪র্থ','৫ম','৬ষ্ঠ'], cells: {} };
+  try { data = JSON.parse(localStorage.getItem(KEY)) || data; } catch (e) {}
+  const pane = document.createElement('div'); pane.className = 'tab-pane'; pane.id = 'tab-classrt';
+  const opt = a => a.map((x, i) => `<option value="${i}">${esc(x)}</option>`).join('');
+  pane.innerHTML = `<div class="card"><h4>📚 ক্লাস রুটিন</h4>
+    <label>ঘণ্টা ও সময় (প্রতি লাইনে একটি)</label><textarea id="crP" rows="6"></textarea>
+    <button type="button" id="crPS">ঘণ্টা সেভ করুন</button></div>
+    <div class="card"><h4>রুটিনে যোগ / সংশোধন</h4>
+    <label>শ্রেণি</label><select id="crC">${opt(CLS)}</select>
+    <label>দিন</label><select id="crD">${opt(DAYS)}</select>
+    <label>ঘণ্টা</label><select id="crN"></select>
+    <label>বিষয়</label><input id="crS">
+    <label>শিক্ষক</label><input id="crT" list="crTL"><datalist id="crTL"></datalist>
+    <button type="button" id="crAdd" class="success-btn">সেভ করুন</button>
+    <p>বিষয় ও শিক্ষক দুটোই খালি রেখে সেভ করলে ঘণ্টাটি মুছে যাবে।</p></div>
+    <div class="card"><label>রুটিন দেখুন</label>
+    <select id="crM"><option value="c">শ্রেণি অনুযায়ী</option><option value="t">শিক্ষক অনুযায়ী</option></select>
+    <select id="crW"></select><div id="crOut" style="overflow-x:auto"></div>
+    <button type="button" id="crPr">🖨️ প্রিন্ট / PDF</button></div>`;
+  [...document.querySelectorAll('.tab-pane')].pop().after(pane);
+  const $ = id => document.getElementById(id);
+  const cache = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} };
+  async function server(action, routine) {
+    try {
+      const r = await (await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, routine }) })).json();
+      if (r.success && r.routine) return r.routine;
+      alert(r.authError ? r.message : 'সার্ভারে সেভ ব্যবস্থা নেই। নতুন Code.gs ডিপ্লয় করুন।');
+    } catch (e) { alert('সার্ভারে সংযোগ হয়নি।'); }
+    return null;
+  }
+  // শিটের সর্বশেষ রুটিন আনে; শিট খালি হলে এই ডিভাইসের রুটিন থাকে
+  async function load() {
+    const r = await server('routine_get');
+    if (!r) return false;
+    if (r.periods.length) { data = r; cache(); }
+    return true;
+  }
+  async function save(change) {
+    if (!await load()) return false;
+    const next = JSON.parse(JSON.stringify(data));
+    if (change(next) === false) return false;
+    const r = await server('routine_save', next);
+    if (!r) return false;
+    data = r; cache(); return true;
+  }
+  const teachers = () => [...new Set(Object.values(data.cells).map(x => x.t).filter(Boolean))].sort();
+  function table() {
+    const byT = $('crM').value === 't', who = $('crW').value;
+    const rows = DAYS.map((d, di) => `<tr><th>${d}</th>` + data.periods.map((_, n) => {
+      let a = '', b = '';
+      if (byT) { const c = CLS.find(c => data.cells[`${c}|${di}|${n}`]?.t === who); if (c) { a = data.cells[`${c}|${di}|${n}`].s; b = c; } }
+      else { const x = data.cells[`${who}|${di}|${n}`]; if (x) { a = x.s; b = x.t; } }
+      return `<td>${esc(a)}<br><small>${esc(b)}</small></td>`;
+    }).join('') + '</tr>').join('');
+    return `<table border="1" style="border-collapse:collapse;width:100%;text-align:center"><tr><th>দিন</th>${data.periods.map(p => `<th>${esc(p)}</th>`).join('')}</tr>${rows}</table>`;
+  }
+  function draw() {
+    const list = $('crM').value === 't' ? teachers() : CLS, old = $('crW').value;
+    $('crW').innerHTML = list.map(x => `<option>${esc(x)}</option>`).join('');
+    if (list.includes(old)) $('crW').value = old;
+    $('crTL').innerHTML = teachers().map(x => `<option value="${esc(x)}">`).join('');
+    $('crN').innerHTML = opt(data.periods); $('crP').value = data.periods.join('\n');
+    $('crOut').innerHTML = list.length ? table() : '<p>এখনো কোনো শিক্ষক যোগ করা হয়নি।</p>';
+  }
+  const fill = () => { const x = data.cells[`${CLS[$('crC').value]}|${$('crD').value}|${$('crN').value}`] || {}; $('crS').value = x.s || ''; $('crT').value = x.t || ''; };
+  ['crC','crD','crN'].forEach(id => $(id).onchange = fill);
+  $('crM').onchange = $('crW').onchange = draw;
+  $('crPS').onclick = async () => {
+    const p = $('crP').value.split('\n').map(x => x.trim()).filter(Boolean);
+    if (!p.length) return alert('অন্তত একটি ঘণ্টা লিখুন।');
+    if (p.length < data.periods.length && !confirm('ঘণ্টা কমালে শেষের ঘণ্টাগুলো রুটিনে দেখাবে না। সেভ করবেন?')) return;
+    if (await save(d => { d.periods = p; })) { draw(); fill(); alert('সেভ হয়েছে।'); }
+  };
+  $('crAdd').onclick = async () => {
+    const c = CLS[$('crC').value], d = $('crD').value, n = $('crN').value, s = $('crS').value.trim(), t = $('crT').value.trim();
+    const ok = await save(x => {
+      const busy = t && CLS.find(o => o !== c && x.cells[`${o}|${d}|${n}`]?.t === t);
+      if (busy) { alert(`${t} এই সময়ে ${busy} শ্রেণিতে আছেন।`); return false; }
+      if (s || t) x.cells[`${c}|${d}|${n}`] = { s, t }; else delete x.cells[`${c}|${d}|${n}`];
+    });
+    if (!ok) return;
+    $('crM').value = 'c'; draw(); $('crW').value = c; draw(); $('crN').value = n; alert('রুটিন সেভ হয়েছে।');
+  };
+  $('crPr').onclick = () => {
+    const w = window.open('', '_blank'); if (!w) return alert('পপ-আপ অনুমতি দিন।');
+    w.document.write(`<meta charset="UTF-8"><style>@page{size:A4 landscape;margin:10mm}body{font-family:'Noto Sans Bengali',sans-serif;text-align:center}td,th{padding:8px}</style><h2>Hazrat Sumaiya (R.) Woman Madrasa</h2><h3>ক্লাস রুটিন: ${esc($('crW').value)}</h3>${table()}`);
+    w.document.close(); w.focus(); setTimeout(() => w.print(), 400);
+  };
+  draw(); fill();
+  // মেনু খুললে সর্বশেষ রুটিন দেখায়
+  const open = window.switchTab;
+  window.switchTab = (...a) => { open(...a); if (a[0] === 'classrt') load().then(() => { draw(); fill(); }); };
 })();
 </script>
 <style>
