@@ -2,10 +2,10 @@
 <html lang="bn">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0f355c">
   <title>Hazrat Sumaiya (R.) Woman Madrasa - স্কুল ম্যানেজমেন্ট ও QR হাজিরা</title>
-  <script src="https://unpkg.com/html5-qrcode"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
@@ -1083,7 +1083,7 @@
       <div class="card no-print">
         <h4>ডিজিটাল বেতন রশিদ (Approve হওয়ার পর)</h4>
         <div class="manual">
-          <input type="text" id="receiptLookup" placeholder="Receipt No (যেমন: MLIS-202612-0001)">
+          <input type="text" id="receiptLookup" placeholder="Receipt No (যেমন: HSWM-202701-000001)">
           <button class="sm-btn" onclick="loadReceipt()">রশিদ দেখুন</button>
         </div>
       </div>
@@ -1546,7 +1546,7 @@
   const f = window.fetch.bind(window);
   window.fetch = (u, o) => {
     if (typeof u === 'string' && u.startsWith(base)) {
-      if (o && o.body) o = Object.assign({}, o, { body: JSON.stringify(Object.assign(JSON.parse(o.body), { token: token() })) });
+      if (o && o.body) o = Object.assign({}, o, { body: JSON.stringify(Object.assign(JSON.parse(o.body), { token: token() }, JSON.parse(o.body).action === 'login' ? { device: localStorage.getItem('mlisDev') || (localStorage.setItem('mlisDev', String(Math.random()).slice(2)), localStorage.getItem('mlisDev')) } : {})) });
       else u += (u.includes('?') ? '&' : '?') + 'token=' + encodeURIComponent(token());
     }
     return f(u, o);
@@ -1823,7 +1823,7 @@
 
   function buildFallbackReportFromLoadedData(month, type, cls) {
     const isTeacher = type === 'teachers';
-    const workingDays = month === new Date().toISOString().slice(0, 7) && !(window.isOffDay && isOffDay(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date()))) ? 1 : 0;
+    const workingDays = month === new Date(Date.now() + 216e5).toISOString().slice(0, 7) && !(window.isOffDay && isOffDay(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date()))) ? 1 : 0;
     if (isTeacher) {
       const activeTeachers = allTeachers.filter(t => (t.status || 'Active').toLowerCase() !== 'released');
       const presentSet = new Set((currentStats.teacherAttendance || []).map(t => normalizeIdKey(t && t.id)).filter(Boolean));
@@ -2036,22 +2036,20 @@
   async function submitAdmission(event) {
     event.preventDefault(); syncAutoStudentId();
     const payload = { action: 'admit', id: normalizeId(admitId.value), name: admitName.value.trim(), gender: admitGender.value, dob: admitDob.value, birthReg: admitBirthReg.value.trim(), father: admitFather.value.trim(), mother: admitMother.value.trim(), cls: admitClass.value, roll: normalizeId(admitRoll.value), section: admitSection.value, mobile: normalizeId(admitMobile.value), address: admitAddress.value.trim(), admitDate: admitDate.value, photoBase64: admitPhotoBase64 };
-    const res = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
-    const data = await res.json();
+    const data = await safePost(payload);
     if (!data.success) { playTechBeep('error'); setStatus(data.message, false, 'admitStatus'); return; }
     playTechBeep('success'); setStatus('ভর্তি সম্পন্ন হয়েছে!', true, 'admitStatus');
     admitForm.reset(); photoPreview.style.display = 'none'; admitPhotoBase64 = '';
-    admitDate.value = new Date().toISOString().slice(0, 10); syncAutoStudentId(); fetchTodayStats(); loadStudents();
+    admitDate.value = new Date(Date.now() + 216e5).toISOString().slice(0, 10); syncAutoStudentId(); fetchTodayStats(); loadStudents();
   }
   async function submitTeacher(event) {
     event.preventDefault(); syncAutoTeacherId();
     const payload = { action: 'addTeacher', id: normalizeId(teacherId.value), joinDate: teacherJoinDate.value, name: teacherName.value.trim(), father: teacherFather.value.trim(), mother: teacherMother.value.trim(), subject: teacherSubject.value.trim(), mobile: normalizeId(teacherMobile.value), address: teacherAddress.value.trim(), photoBase64: teacherPhotoBase64, role: teacherRole.value || 'Assistant Teacher', baseSalary: 0 };
-    const res = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
-    const data = await res.json();
+    const data = await safePost(payload);
     if (!data.success) { playTechBeep('error'); setStatus(data.message, false, 'teacherStatus'); return; }
     playTechBeep('success'); setStatus('শিক্ষক যুক্ত হয়েছেন!', true, 'teacherStatus');
     teacherForm.reset(); teacherPhotoPreview.style.display = 'none'; teacherPhotoBase64 = '';
-    teacherJoinDate.value = new Date().toISOString().slice(0, 10); syncAutoTeacherId(); loadTeachers();
+    teacherJoinDate.value = new Date(Date.now() + 216e5).toISOString().slice(0, 10); syncAutoTeacherId(); loadTeachers();
   }
 
   window.handleStudentsResponse = function(res) {
@@ -2127,11 +2125,11 @@
     const list = allTeachers.filter(t => (t.status || 'Active').toLowerCase() !== 'released' && (!q || `${t.id} ${t.name} ${t.subject}`.toLowerCase().includes(q)));
     teacherList.innerHTML = list.map(t => `<div class="student-item"><img class="student-avatar" src="${t.photoUrl || FALLBACK_AVATAR}" onerror="this.src='${FALLBACK_AVATAR}'"><div class="student-info" style="cursor:pointer" onclick="showPerson('teacher','${t.id}')"><strong>${t.name}</strong><small>ID: ${t.id} | ${t.role || ''} | ${t.baseSalary || 0}৳</small></div><button class="danger-btn sm-btn" onclick="openReleaseModal('teacher','${t.id}','${t.name}')">রিলিজ</button></div>`).join('');
   }
-  function openReleaseModal(type, id, name) { releaseTargetType = type; releaseTargetId = id; releaseTargetText.textContent = `${name} (${id}) রিলিজ?`; releaseDate.value = new Date().toISOString().slice(0, 10); releaseModal.classList.add('open'); }
+  function openReleaseModal(type, id, name) { releaseTargetType = type; releaseTargetId = id; releaseTargetText.textContent = `${name} (${id}) রিলিজ?`; releaseDate.value = new Date(Date.now() + 216e5).toISOString().slice(0, 10); releaseModal.classList.add('open'); }
   function closeReleaseModal() { releaseModal.classList.remove('open'); }
   async function confirmRelease() {
     const payload = releaseTargetType === 'teacher' ? { action: 'releaseTeacher', teacherId: releaseTargetId, releaseDate: releaseDate.value, releaseReason: releaseReason.value } : { action: 'release', studentId: releaseTargetId, releaseDate: releaseDate.value, releaseReason: releaseReason.value };
-    await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
+    const r = await safePost(payload); if (!r.success) return alert(r.message || 'রিলিজ হয়নি।');
     closeReleaseModal(); fetchTodayStats(); loadStudents(); loadTeachers();
   }
 
@@ -2220,20 +2218,21 @@
     return 0;
   }
   function isStudentExemptForMonthClient(student, month) {
-    if (!student || !month) return false;
-    const admitStr = String(student.admitDate || '').trim();
-    const admitYM = admitStr.slice(0, 7);
-    const day = parseAdmissionDayClient(admitStr);
-    return admitYM === month && day >= 20 && day <= 31;
-  }
-  function isDueWindowOpenClient(month) {
+if (!student || !month) return false;
+const s = String(student.admitDate || '').replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d)).trim();
+let m = s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/), ym, day;
+if (m) { ym = m[1] + '-' + m[2].padStart(2, '0'); day = +m[3]; }
+else if ((m = s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/))) { ym = m[3] + '-' + m[2].padStart(2, '0'); day = +m[1]; }
+else return false;
+return month < ym || (month === ym && day >= 20);
+}
+function isDueWindowOpenClient(month) {
     if (!month) return false;
     const now = new Date();
-    const currentYM = now.toISOString().slice(0, 7);
+    const currentYM = new Date(now.getTime() + 216e5).toISOString().slice(0, 7);
     const currentDay = now.getDate();
     if (month < currentYM) return true;
-    if (month === currentYM) return currentDay >= 1;
-    return false;
+        return false;
   }
 
   function updateFeePreview() {
@@ -2395,7 +2394,7 @@
   async function addLedgerEntry(event) {
     event.preventDefault();
     const type = String(document.getElementById('ledgerType').value || 'income').toLowerCase() === 'expense' ? 'expense' : 'income';
-    const date = document.getElementById('ledgerDate').value || new Date().toISOString().slice(0, 10);
+    const date = document.getElementById('ledgerDate').value || new Date(Date.now() + 216e5).toISOString().slice(0, 10);
     const category = document.getElementById('ledgerCategory').value || 'অন্যান্য';
     const amount = parseAmountSafe(document.getElementById('ledgerAmount').value);
     const note = (document.getElementById('ledgerNote').value || '').trim();
@@ -2572,7 +2571,7 @@
   async function saveStudentResult() {
     const sid = document.getElementById('resStudentSelect').value;
     const examName = document.getElementById('resExamName').value;
-    const year = document.getElementById('resYear').value.trim() || '2026';
+    const year = document.getElementById('resYear').value.trim() || String(new Date().getFullYear());
     const st = allStudents.find(s => normalizeIdKey(s.id) === normalizeIdKey(sid));
     if (!st) return setStatus('একজন শিক্ষার্থী নির্বাচন করুন।', false, 'resStatusMsg');
     const validSubs = resultSubjects.filter(r => r.name.trim() && String(r.marks).trim() !== '').map(r => {
@@ -2930,6 +2929,7 @@
     });
     const totalDue = list.reduce((a, b) => a + Number(b.amount || 0), 0);
     sum.textContent = `মোট বকেয়া শিক্ষার্থী: ${list.length} জন | মোট বকেয়া: ${totalDue.toLocaleString('en-US')}৳`;
+if (res.noRate && res.noRate.length) sum.textContent += ` | ⚠️ বেতন সেট করা নেই: ${res.noRate.join(', ')}`;
     box.innerHTML = list.length ? list.map(s => {
       const phone = sanitizePhone(s.mobile);
       const waText = `সম্মানিত অভিভাবক, ${s.name} (${s.cls})-এর ${res.month} মাসের বেতন (${s.amount}৳) বকেয়া রয়েছে। দ্রুত পরিশোধের অনুরোধ রইল।`;
@@ -3160,7 +3160,7 @@
     const box = document.getElementById('tcPreviewBox');
     if (!st || !box || !wrap) return;
     const reason = (document.getElementById('tcReasonInput')?.value || 'অভিভাবকের আবেদনের প্রেক্ষিতে').trim();
-    const today = new Date().toISOString().slice(0, 10);
+    const today = new Date(Date.now() + 216e5).toISOString().slice(0, 10);
     box.className = 'tc-cert-card';
     box.innerHTML = `
       <div class="tc-cert-inner-border">
@@ -3303,7 +3303,7 @@
 
   window.addEventListener('load', () => {
     syncLedgerCategories();
-    const today = new Date().toISOString().slice(0, 10);
+    const today = new Date(Date.now() + 216e5).toISOString().slice(0, 10);
     admitDate.value = today; teacherJoinDate.value = today; todayLabel.textContent = today;
     feeMonth.value = today.slice(0, 7); reportMonth.value = today.slice(0, 7);
     if (document.getElementById('dueFeesMonth')) document.getElementById('dueFeesMonth').value = today.slice(0, 7);
@@ -3484,10 +3484,32 @@
   const ledger = () => [...document.querySelectorAll('#tab-dashboard h4')].find(h => h.textContent.includes('আয়-ব্যয়'));
   const MENU = {
     scanner: ['🏠', 'হোম', [['🏠 হোম', tab('scanner')], ['📷 QR স্ক্যানার', to('scanner', () => $('scannerDarkCard'))]]],
-    students: ['👨‍🎓', 'শিক্ষার্থী', [['➕ নতুন ভর্তি', tab('admit')], ['🔍 অনুসন্ধান', tab('search')], ['📋 ছাত্র-ছাত্রী তালিকা', list('active')], ['✏️ তথ্য সংশোধন', () => window.showEdit('student')], ['📑 TC তালিকা', list('tc')], ['🪪 আইডি ও QR কার্ড', fee('idcard')], ['📄 ছাড়পত্র / TC', fee('tc')], ['💬 SMS / WhatsApp', fee('sms')], ['⬆️ শ্রেণি উন্নীতকরণ', () => { tab('promote')(); loadStudents(); renderPromote(); }]]],
+    students: ['👨‍🎓', 'শিক্ষার্থী', [['🗓️ মাসিক হাজিরা রিপোর্ট ও PDF প্রিন্ট', tab('attreport')], ['➕ নতুন ভর্তি', tab('admit')], ['🔍 অনুসন্ধান', tab('search')], ['📋 ছাত্র-ছাত্রী তালিকা', list('active')], ['✏️ তথ্য সংশোধন', () => window.showEdit('student')], ['📑 TC তালিকা', list('tc')], ['🪪 আইডি ও QR কার্ড', fee('idcard')], ['📄 ছাড়পত্র / TC', fee('tc')], ['💬 SMS / WhatsApp', fee('sms')], ['⬆️ শ্রেণি উন্নীতকরণ', () => { tab('promote')(); loadStudents(); renderPromote(); }]]],
     accounts: ['💰', 'হিসাব', [['💰 বেতন পরিশোধ', fee('pay')], ['⏳ বকেয়া বেতন', fee('due')], ['📒 ফি ইতিহাস', () => { tab('history')(); loadStudents(); }], ['📗 আয়-ব্যয়', to('dashboard', ledger)]]],
     exam: ['📝', 'পরীক্ষা', [['🗓️ পরীক্ষার রুটিন', fee('routine')], ['📚 ক্লাস রুটিন', tab('classrt')], ['🎫 প্রবেশপত্র', fee('admitcard')], ['📊 রেজাল্ট ও মার্কশিট', fee('result')], ['📋 ট্যাবুলেশন ও মেধা', () => { tab('tabulation')(); fetchResultsList(); }]]],
     office: ['🏫', 'অফিস', [['📊 ড্যাশবোর্ড ও রিপোর্ট', tab('dashboard')], ['📒 দৈনিক হিসাব-নিকাশ', to('dashboard', ledger)], ['👩‍🏫 শিক্ষক তালিকা', list('teachers')], ['➕ শিক্ষক নিবন্ধন', list('teacherReg')], ['✏️ শিক্ষক সংশোধন', () => window.showEdit('teacher')], ['⚙️ Admin Panel', fee('admin')], ['📅 ছুটির নোটিশ', () => window.showHoliday()]]]
+  };
+  // মাসিক হাজিরা রিপোর্ট: অফিস থেকে শিক্ষার্থী মেনুতে
+  const rp = document.createElement('div'); rp.className = 'tab-pane'; rp.id = 'tab-attreport';
+  rp.append($('reportMonth').closest('.card'));
+  rp.insertAdjacentHTML('beforeend', `<div class="card no-print"><h4>আইডি কার্ড স্ক্যানের সময় (একজন শিক্ষার্থী)</h4>
+    <div class="form-group"><label>আইডি অথবা নাম</label><input type="text" id="logQuery"></div>
+    <div class="form-group"><label>মাস</label><input type="month" id="logMonth"></div>
+    <button type="button" id="logBtn">সময় দেখুন</button><div id="logInfo" style="margin:8px 0;"></div>
+    <div class="report-table-wrap"><table class="report-table"><thead><tr><th>তারিখ</th><th>সময়</th><th>আইডি</th><th>নাম</th><th>শ্রেণি</th></tr></thead><tbody id="logBody"></tbody></table></div></div>`);
+  $('tab-dashboard').after(rp);
+  const d = new Date(); $('logMonth').value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  window.handleStudentLog = res => {
+    const body = $('logBody'); body.textContent = '';
+    if (!res || !res.success) return $('logInfo').textContent = (res && res.message) || 'রিপোর্ট পাওয়া যায়নি।';
+    $('logInfo').textContent = res.rows.length ? `মোট ${res.rows.length} দিনের তথ্য` : 'এই মাসে কোনো স্ক্যান পাওয়া যায়নি।';
+    res.rows.forEach(r => { const tr = body.insertRow(); r.forEach(v => tr.insertCell().textContent = v); });
+  };
+  $('logBtn').onclick = () => {
+    const q = $('logQuery').value.trim(), m = $('logMonth').value;
+    if (!q || !m) return alert('আইডি/নাম ও মাস দিন।');
+    $('logBody').textContent = ''; $('logInfo').textContent = 'লোড হচ্ছে...';
+    loadJsonp(`${SCRIPT_URL}?action=student_log&q=${encodeURIComponent(q)}&month=${m}&callback=handleStudentLog`, 'jsonp-studentlog', () => $('logInfo').textContent = 'নেটওয়ার্ক ত্রুটি।');
   };
   const bar = document.createElement('div'); bar.className = 'card no-print ml-grid';
   document.querySelector('.tab-pane').before(bar);
@@ -3514,7 +3536,7 @@
   // হোম বা অন্য জায়গার পুরনো বাটন থেকে গেলেও সঠিক মেনু দেখায়
   const find = (g, label) => { group = g; item = Math.max(0, MENU[g][2].findIndex(x => x[0].includes(label))); draw(); };
   const wrap = (name, after) => { const f = window[name]; window[name] = (...a) => { f(...a); after(a[0]); }; };
-  const TABS = { scanner: ['scanner', 'হোম'], admit: ['students', 'ভর্তি'], search: ['students', 'অনুসন্ধান'], students: ['students', 'তালিকা'], dashboard: ['office', 'ড্যাশবোর্ড'], fees: ['accounts', 'বেতন'], promote: ['students', 'উন্নীত'], history: ['accounts', 'ইতিহাস'], tabulation: ['exam', 'ট্যাবুলেশন'], holiday: ['office', 'ছুটির'] };
+  const TABS = { scanner: ['scanner', 'হোম'], admit: ['students', 'ভর্তি'], search: ['students', 'অনুসন্ধান'], students: ['students', 'তালিকা'], dashboard: ['office', 'ড্যাশবোর্ড'], fees: ['accounts', 'বেতন'], promote: ['students', 'উন্নীত'], history: ['accounts', 'ইতিহাস'], tabulation: ['exam', 'ট্যাবুলেশন'], attreport: ['students', 'হাজিরা'], holiday: ['office', 'ছুটির'] };
   const FEES = { pay: ['accounts', 'পরিশোধ'], due: ['accounts', 'বকেয়া'], routine: ['exam', 'রুটিন'], admitcard: ['exam', 'প্রবেশপত্র'], result: ['exam', 'রেজাল্ট'], idcard: ['students', 'আইডি'], tc: ['students', 'ছাড়পত্র'], sms: ['students', 'SMS'], admin: ['office', 'Admin'] };
   const LISTS = { active: ['students', 'ছাত্র-ছাত্রী'], tc: ['students', 'TC তালিকা'], teachers: ['office', 'শিক্ষক তালিকা'], teacherReg: ['office', 'নিবন্ধন'] };
   wrap('switchTab', n => TABS[n] && find(...TABS[n]));
@@ -3867,7 +3889,7 @@
         tried.add(item.key);
         if (item.type === 'att') {
           const res = await jsonp(SCRIPT_URL + '?action=attendance&studentId=' + encodeURIComponent(item.id) + '&ts=' + item.ts);
-          if (res.success || res.duplicate || res.released || res.notStudent) drop(item.key);
+          if (res.success || res.duplicate || res.released || res.notStudent || res.holiday) drop(item.key);
           window.handleAttendanceResponse(res);
         } else {
           const res = await (await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'add_ledger', entry: item.entry }) })).json();
@@ -4221,8 +4243,15 @@ body.role-teacher .bottom-nav .nav-btn:not([data-tab^="scanner"]),body.role-teac
     try {
       const r = await api(Object.assign(Object.fromEntries(new FormData(e.target)), { action: 'login' }));
       if (!r.success) return $('loginMsg').textContent = r.message;
-      localStorage.setItem('mlisToken', r.token); localStorage.setItem('mlisRole', r.role);
-      if (r.defaultPassword) alert('আপনার পাসওয়ার্ড এখনও ১২৩৪। লগইনের পর বদলে নিন।');
+      if (r.defaultPassword) {
+const nw = prompt('প্রথমবার লগইন: নতুন পাসওয়ার্ড দিন (কমপক্ষে ৪ অক্ষর, ১২৩৪ নয়)');
+if (!nw || nw.length < 4 || nw === '1234') return $('loginMsg').textContent = 'পাসওয়ার্ড না বদলালে লগইন করা যাবে না।';
+localStorage.setItem('mlisToken', r.token);
+const c = await api({ action: 'change_password', oldPassword: '1234', newPassword: nw });
+localStorage.removeItem('mlisToken'); e.target.reset();
+return $('loginMsg').textContent = c.success ? 'পাসওয়ার্ড বদলেছে। নতুন পাসওয়ার্ডে লগইন করুন।' : c.message;
+}
+localStorage.setItem('mlisToken', r.token); localStorage.setItem('mlisRole', r.role);
       location.reload();
     } catch (x) { $('loginMsg').textContent = 'সংযোগ নেই।'; }
   };
@@ -4344,8 +4373,213 @@ body.role-teacher .bottom-nav .nav-btn:not([data-tab^="scanner"]),body.role-teac
   if (role && localStorage.getItem('mlisToken')) {
     $('pub').hidden = true;
     role === 'admin' ? adminTab() : teacherView();
-    api({ action: 'whoami' }).then(r => r.authError && logout()).catch(() => {});
+    api({ action: 'whoami' }).then(r => (r.authError || r.mustChange) && logout()).catch(() => {});
   }
+})();
+</script>
+<script>
+// ===== সব PDF/প্রিন্টের জন্য একটাই প্যানেল: ডাউনলোড, শেয়ার, প্রিন্ট =====
+(() => {
+const H2C = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
+let box;
+window.pdfSheet = async (html, name, o = {}) => {
+  if (box) box.remove();
+  const size = o.a5 ? [210, 148] : o.land ? [297, 210] : [210, 297];
+  box = document.createElement('div'); box.className = 'no-print';
+  box.style.cssText = 'position:fixed;inset:0;z-index:100000;background:#0009;display:flex;align-items:flex-end;justify-content:center';
+  box.innerHTML = '<div style="background:#fff;color:#111;width:100%;max-width:420px;padding:16px;border-radius:14px 14px 0 0"><p>PDF তৈরি হচ্ছে…</p><button type="button" disabled>📥 ডাউনলোড</button><button type="button" disabled>📤 শেয়ার</button><button type="button" disabled>🖨️ প্রিন্ট</button><button type="button">বন্ধ করুন</button></div>';
+  const frame = document.createElement('iframe');
+  frame.style.cssText = 'position:fixed;left:-20000px;top:0;border:0;height:1200px;width:' + Math.round(size[0] * 3.78) + 'px';
+  box.appendChild(frame); document.body.appendChild(box);
+  const [dl, sh, pr, close] = box.querySelectorAll('button'), msg = box.querySelector('p'), mine = box;
+  close.onclick = () => mine.remove();
+  try {
+    await new Promise((ok, no) => { frame.onload = ok; setTimeout(() => no(new Error('সময় শেষ। ইন্টারনেট চেক করুন।')), 30000); frame.srcdoc = html + '<script src="' + H2C + '"><\/script>'; });
+    const w = frame.contentWindow, d = w.document;
+    if (!w.html2canvas || !window.jspdf) throw new Error('PDF লাইব্রেরি লোড হয়নি। ইন্টারনেট চালু করে পেজটি আবার খুলুন।');
+    await d.fonts.ready;
+    await Promise.all([...d.images].map(i => i.decode().catch(() => {})));
+    pr.disabled = false; pr.onclick = () => { w.focus(); w.print(); };
+    const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: o.a5 ? 'a5' : 'a4', orientation: size[0] > size[1] ? 'landscape' : 'portrait', compress: true });
+    const m = 7, pw = size[0] - 2 * m, ph = size[1] - 2 * m;
+    let top = 0;
+    const blocks = [...d.body.children].filter(e => !['SCRIPT', 'STYLE'].includes(e.tagName) && e.offsetHeight > 0);
+    if (!blocks.length) throw new Error('PDF করার মতো কোনো তথ্য নেই।');
+    for (const el of blocks) {
+      const wide = Math.max(el.scrollWidth, el.offsetWidth), tall = Math.max(el.scrollHeight, el.offsetHeight), mm = pw / Math.max(wide, d.body.clientWidth);
+      let pagePx = Math.floor(ph / mm);
+      // পাতার চেয়ে সামান্য বড় হলে ছোট করে এক পাতায় রাখা হয়
+      const fit = tall > pagePx && tall <= pagePx * 1.15 ? ph / (tall * mm) : 1;
+      if (fit < 1) pagePx = tall;
+      const k = mm * fit;
+      const long = tall > pagePx;
+      if (top && ((!long && top + tall * k > ph) || top > ph * 0.7 || w.getComputedStyle(el).breakBefore === 'page')) { pdf.addPage(); top = 0; }
+      // টেবিলের সারি মাঝখানে না কেটে পাতা ভাঙা হয়
+      const base = el.getBoundingClientRect().top, cuts = [...el.querySelectorAll('tr')].map(r => Math.floor(r.getBoundingClientRect().bottom - base));
+      for (let y = 0; y < tall;) {
+        let limit = Math.floor((ph - top) / k);
+        if (limit < 20) { pdf.addPage(); top = 0; limit = pagePx; }
+        let h = Math.min(limit, tall - y);
+        if (y + h < tall) { const cut = cuts.filter(c => c > y + 20 && c <= y + h).pop(); if (cut) h = cut - y; }
+        const c = await w.html2canvas(el, { scale: 2, useCORS: true, logging: false, backgroundColor: '#fff', y, height: h, width: wide, scrollX: 0, scrollY: 0 });
+        if (!c.width || !c.height) throw new Error('PDF তৈরি করা যায়নি।');
+        pdf.addImage(c.toDataURL('image/jpeg', 0.94), 'JPEG', m + (pw - wide * k) / 2, m + top, wide * k, h * k);
+        top += h * k; y += h;
+        if (y < tall) { pdf.addPage(); top = 0; }
+      }
+      top += 3;
+      if (w.getComputedStyle(el).breakAfter === 'page' && el !== blocks[blocks.length - 1]) { pdf.addPage(); top = 0; }
+    }
+    const blob = pdf.output('blob'), file = new File([blob], name + '.pdf', { type: 'application/pdf' });
+    const save = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
+    msg.textContent = file.name + ' তৈরি হয়েছে।';
+    dl.disabled = sh.disabled = false; dl.onclick = save;
+    sh.onclick = async () => {
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { return await navigator.share({ files: [file], title: name }); } catch (e) { if (e.name === 'AbortError') return; }
+      }
+      save(); msg.textContent = 'সরাসরি শেয়ার করা গেল না। ফাইলটি ডাউনলোড হয়েছে, সেখান থেকে শেয়ার করুন।';
+    };
+  } catch (e) { msg.textContent = e.message || 'PDF তৈরি করা যায়নি।'; }
+};
+
+// পপ-আপ দিয়ে প্রিন্ট হওয়া সব রিপোর্ট এখন এই প্যানেলে আসে
+const open0 = window.open.bind(window);
+window.open = (url, ...a) => {
+  if (url) return open0(url, ...a);
+  let html = '';
+  return { document: { write: s => { html += s; }, close: () => {
+    const t = (html.match(/<title>(.*?)<\/title>/) || [])[1] || 'report';
+    window.pdfSheet(html, t.replace(/&amp;/g, '&').replace(/[\\/:*?"<>|]+/g, '_'), { land: /landscape/.test(html) });
+  } }, focus() {}, print() {} };
+};
+
+const fromPage = (id, name, mode, o) => {
+  const el = document.getElementById(id); if (!el) return;
+  const css = [...document.querySelectorAll('style,link[rel=stylesheet]')].map(x => x.outerHTML).join('');
+  window.pdfSheet('<!DOCTYPE html><meta charset="UTF-8">' + css + '<style>.no-print,button{display:none!important}body{background:#fff!important;color:#000;margin:0}#' + id + '{display:block!important;margin:0}</style><body class="' + mode + '">' + el.outerHTML, name, o);
+};
+window.printMonthlyReportPdf = () => fromPage('monthlyReportBox', 'হাজিরা_রিপোর্ট', 'print-report-mode');
+window.printReceiptPdf = () => fromPage('digitalReceiptCard', 'রশিদ', 'print-receipt-mode');
+window.printExamRoutinePdf = () => { renderExamRoutinePreview(); fromPage('examRoutinePrintBox', 'পরীক্ষার_রুটিন', 'print-routine-mode', { a5: true, land: true }); };
+
+const docOf = (body, title, extra = '') => '<!DOCTYPE html><meta charset="UTF-8">' + [...document.querySelectorAll('style,link[rel=stylesheet]')].map(x => x.outerHTML).join('') + '<style>body{background:#fff!important;color:#000;margin:0}' + extra + '</style><body>' + body;
+window.downloadBatchAdmitPdf = window.shareBatchAdmitPdf = () => {
+  const c = document.getElementById('batchAdmitCardsContainer'), cls = document.getElementById('admitCardClassSelect').value.trim();
+  if (!cls || !c.innerHTML.trim()) return alert('প্রথমে একটি শ্রেণি নির্বাচন করুন।');
+  window.pdfSheet(docOf(c.innerHTML), 'Admit_Cards_' + cls.replace(/\s+/g, '_'));
+};
+window.downloadTcPdf = window.shareTcPdf = () => {
+  const c = document.getElementById('tcPreviewBox');
+  if (!selectedTcStudentId || !c.innerHTML.trim()) return alert('প্রথমে শিক্ষার্থীর নামের ওপর ক্লিক করুন।');
+  window.pdfSheet(docOf(c.outerHTML, '', '#tcPreviewBox{display:block!important}'), 'TC_' + selectedTcStudentId, { land: true });
+};
+
+// PDF বাটনের পাশে শেয়ার বাটন
+const addShare = b => {
+  if (b.dataset.shared) return; b.dataset.shared = 1;
+  const s = document.createElement('button'); s.type = 'button'; s.textContent = '📤 শেয়ার'; s.className = (b.className + ' no-print').trim(); s.dataset.shared = 1;
+  s.onclick = () => b.click(); b.after(s);
+};
+const scan = () => document.querySelectorAll('[onclick^="exportLedgerPdf"],[onclick^="printMonthlyReportPdf"],[onclick^="printReceiptPdf"],[onclick^="printExamRoutinePdf"],[onclick^="printSingleIdCard"],[onclick^="printMarksheet"],#fhPrint,#tbPrint,#tbMerit,#tbAll').forEach(addShare);
+scan(); new MutationObserver(scan).observe(document.body, { childList: true, subtree: true });
+})();
+
+// ===== সেভ ব্যর্থ হলে বার্তা, আর দুবার চাপলে দুবার জমা হবে না =====
+(() => {
+const busy = new Set();
+window.safePost = async payload => {
+  const body = JSON.stringify(payload);
+  if (busy.has(body)) return { success: false, message: 'আগের অনুরোধ চলছে, অপেক্ষা করুন।' };
+  busy.add(body);
+  try { return await (await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body })).json(); }
+  catch (e) { return { success: false, message: 'সংযোগ হয়নি। তালিকা দেখে নিশ্চিত হয়ে আবার চেষ্টা করুন।' }; }
+  finally { busy.delete(body); }
+};
+const y = document.getElementById('resYear'); if (y) y.value = new Date().getFullYear();
+})();
+</script>
+<script>
+// ===== দ্রুত বেতন আদায় =====
+(() => {
+const host = document.getElementById('feeSectionPay'); if (!host) return;
+const card = document.createElement('div'); card.className = 'card no-print';
+card.innerHTML = '<h4>⚡ দ্রুত বেতন আদায়</h4><input id="qpId" placeholder="আইডি বা নাম লিখুন" list="qpList" autocomplete="off"><datalist id="qpList"></datalist><button type="button" id="qpFind" class="success-btn">খুঁজুন</button> <button type="button" id="qpScan">📷 QR স্ক্যান</button><div id="qpReader"></div><div id="qpOut"></div>';
+host.prepend(card);
+const $ = id => document.getElementById(id), out = $('qpOut');
+let info = null, scanner = null;
+const stop = async () => { const s = scanner; scanner = null; if (s) { try { await s.stop(); s.clear(); } catch (e) {} } };
+const say = t => { out.textContent = t; };
+async function find(id) {
+  await stop();
+  id = String(id || $('qpId').value).split(' — ')[0].trim(); if (!id) return;
+  const hits = allStudents.filter(s => s.status !== 'Released' && s.name.includes(id));
+  if (!/^[0-9০-৯]+$/.test(id) && hits.length) { if (hits.length > 1) return say('একাধিক জন আছে, তালিকা থেকে বেছে নিন।'); id = hits[0].id; }
+  say('খোঁজা হচ্ছে…');
+  const r = await safePost({ action: 'quick_info', studentId: id });
+  if (!r.success) return say(r.message);
+  info = r;
+  const s = r.student;
+  if (!r.months.length) return say(s.name + ': কোনো বেতন বাকি নেই।');
+  out.innerHTML = `<p><strong>${escapeHtml(s.name)}</strong> (${escapeHtml(s.id)}) · ${escapeHtml(s.cls)}</p>` +
+    r.months.map(m => `<label style="display:block;padding:6px 0"><input type="checkbox" style="width:auto" value="${m.month}" ${m.pending ? 'disabled' : ''}> ${m.month} · ${m.amount}৳ · ${m.pending ? 'অনুমোদনের অপেক্ষায়' : m.current ? 'চলতি মাস' : 'বকেয়া'}</label>`).join('') +
+    '<p><strong id="qpTotal">মোট: 0৳</strong></p><input id="qpWaive" inputmode="numeric" placeholder="মওকুফ (টাকা), না থাকলে খালি"><input id="qpReason" placeholder="মওকুফের কারণ"><select id="qpMethod"><option value="cash">নগদ</option><option value="QR">বিকাশ / QR</option></select><input id="qpTxn" placeholder="TxnID" style="display:none"><button type="button" id="qpPay" class="success-btn">টাকা গ্রহণ</button>';
+}
+const picked = () => [...out.querySelectorAll('input[type=checkbox]:checked')].map(x => x.value);
+const total = () => info.months.filter(m => picked().includes(m.month)).reduce((a, m) => a + m.amount, 0);
+const waive = () => parseAmountSafe($('qpWaive').value) || 0;
+const showTotal = () => { $('qpTotal').textContent = `মোট: ${total()}৳ · মওকুফ: ${waive()}৳ · গ্রহণযোগ্য: ${Math.max(0, total() - waive())}৳`; };
+out.addEventListener('input', e => { if (e.target.id === 'qpWaive') showTotal(); });
+out.addEventListener('change', e => {
+  if (e.target.type === 'checkbox') showTotal();
+  if (e.target.id === 'qpMethod') $('qpTxn').style.display = e.target.value === 'QR' ? '' : 'none';
+});
+out.addEventListener('click', async e => {
+  if (e.target.id !== 'qpPay') return;
+  const months = picked(); if (!months.length) return alert('মাসে টিক দিন।');
+  const w = waive(), reason = $('qpReason').value.trim();
+  if (w > total()) return alert('মওকুফ মোট বেতনের বেশি হতে পারে না।');
+  if (w > 0 && !reason) return alert('মওকুফের কারণ লিখুন।');
+  if (!confirm(`${info.student.name}: গ্রহণ ${total() - w}৳, মওকুফ ${w}৳। নিশ্চিত?`)) return;
+  e.target.disabled = true;
+  const r = await safePost({ action: 'quick_pay', studentId: info.student.id, months, method: $('qpMethod').value, txnId: $('qpTxn').value.trim(), waive: w, reason });
+  if (!r.success) { e.target.disabled = false; return alert(r.message); }
+  receipt(r);
+});
+function receipt(r) {
+  const s = r.student, lines = r.items.map(x => x.month + ': ' + x.amount + '৳').join(', ');
+  out.innerHTML = `<p>✅ ${escapeHtml(s.name)} থেকে ${r.total}৳ জমা হয়েছে${r.waived ? `, ${r.waived}৳ মওকুফ` : ''}।</p><button type="button" id="qpPrint" class="success-btn">🧾 রশিদ (PDF / শেয়ার / প্রিন্ট)</button> <button type="button" id="qpWa">💬 WhatsApp</button>`;
+  $('qpPrint').onclick = () => {
+    const w = window.open('', '_blank');
+    w.document.write(`<!DOCTYPE html><meta charset="UTF-8"><title>রশিদ ${r.receiptNo}</title><style>body{font-family:sans-serif}div{border:2px solid #0f355c;padding:20px}td{border:1px solid #999;padding:8px}table{width:100%;border-collapse:collapse}</style><div><h2>Hazrat Sumaiya (R.) Woman Madrasa</h2><p>বেতন রশিদ · ${r.date}</p><p>${escapeHtml(s.name)} · ID ${escapeHtml(s.id)} · ${escapeHtml(s.cls)}</p><table>${r.items.map(x => `<tr><td>${x.month}</td><td>${x.receiptNo}</td><td>${x.amount}৳</td></tr>`).join('')}</table><p>মোট বেতন: ${r.due}৳ · মওকুফ: ${r.waived}৳</p><h3>জমা: ${r.total}৳ (${r.method})</h3><p>আদায়কারীর স্বাক্ষর: ________</p></div>`);
+    w.document.close();
+  };
+  let p = sanitizePhone(s.mobile).replace(/^\+/, '');
+  if (p.startsWith('1')) p = '0' + p;
+  if (p.startsWith('01')) p = '88' + p;
+  $('qpWa').style.display = p ? '' : 'none';
+  $('qpWa').onclick = () => window.open(`https://wa.me/${p}?text=${encodeURIComponent(`${s.name}-এর বেতন জমা হয়েছে। ${lines}। জমা ${r.total}৳, মওকুফ ${r.waived}৳। রশিদ: ${r.receiptNo}`)}`, '_blank');
+}
+$('qpFind').onclick = () => find();
+$('qpId').onkeydown = e => { if (e.key === 'Enter') find(); };
+$('qpId').onfocus = () => { if (!allStudents.length) loadStudents(); $('qpList').innerHTML = allStudents.filter(s => s.status !== 'Released').map(s => `<option value="${escapeHtml(s.id)} — ${escapeHtml(s.name)}">`).join(''); };
+$('qpScan').onclick = async () => {
+  if (scanner) return stop();
+  await stopCamera();
+  try {
+    scanner = new Html5Qrcode('qpReader');
+    await scanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: 200 }, t => { if (scanner) find(normalizeId(t)); }, () => {});
+  } catch (e) { scanner = null; say('ক্যামেরা চালু হয়নি।'); }
+};
+// বকেয়া তালিকার প্রতিটি নামে "বেতন নিন"
+const due = $('dueFeesList');
+if (due) new MutationObserver(() => due.querySelectorAll('.student-item:not([data-qp])').forEach(row => {
+  row.dataset.qp = 1;
+  const id = (row.querySelector('strong').textContent.match(/\(([^()]+)\)\s*$/) || [])[1]; if (!id) return;
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'success-btn sm-btn'; b.textContent = '💰 বেতন নিন';
+  b.onclick = () => { switchFeeSubTab('pay'); $('qpId').value = id; find(id); card.scrollIntoView(); };
+  row.appendChild(b);
+})).observe(due, { childList: true });
 })();
 </script>
 </body>
